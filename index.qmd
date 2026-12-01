@@ -85,7 +85,7 @@ Finally, @heddevonwesternhagen2022 demonstrate that estimates of missionary educ
 
 This study draws on two principal datasets: the historical locations of Christian mission stations and the geographical locations and staffing characteristics of contemporary public schools in South Africa.
 
-The historical mission dataset contains geographical coordinates and denominational classifications of Christian mission stations. Restricting the dataset to locations within the contemporary boundaries of South Africa yields 543 mission stations, of which 480 are Protestant and 63 are Catholic.
+Historical mission station locations are drawn from the dataset compiled by @missiondata2022, which digitizes Hildegard Binder Johnson's 1967 map of Catholic and Protestant mission stations in Africa around 1923–1927. The original dataset contains 2,278 mission stations across Africa, of which 543 fall within the contemporary boundaries of South Africa.
 
 Contemporary school data are obtained from the 2023 School Masterlist, available through the University of Cape Town's DataFirst repository. The dataset provides school-level information on geographical location, learner enrollment, educator numbers, school sector, socioeconomic quintile and urban-rural classification.
 
