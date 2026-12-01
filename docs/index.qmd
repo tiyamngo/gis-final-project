@@ -1,9 +1,9 @@
 ---
-title: "Coup-Proofing via Capital Relocation"
+title: "The Spatial Legacy of Historical Mission Stations in South Africa"
 subtitle: "PPOL 6805 / DSAN 6750: GIS for Spatial Data Science"
 authors:
-  - name: Jeff Jacobs
-    email: jj1088@georgetown.edu
+  - name: Tiyandza Mngomezulu
+    email: tsm89@georgetown.edu
     affiliation: Georgetown University
     corresponding: true
 df-print: kable
@@ -20,118 +20,459 @@ format:
   pdf:
     # https://quarto.org/docs/reference/formats/pdf.html
     link-citations: true
+abstract: |
+  Christian mission stations played a significant role in establishing schools and teacher training institutions for Black South Africans. Their geographically uneven distribution raises questions about whether historical investments in educational infrastructure and teacher supply generated lasting spatial advantages. This study examines whether proximity to historical mission stations is associated with contemporary teacher staffing pressure in South African public schools, despite subsequent transformations in educational provision and post-apartheid redistributive policies.
+
+  Using geocoded data on 20,725 public schools from the 2023 School Masterlist and 543 historical mission stations, the study constructs a marked spatial point pattern, classifying schools in the upper quartile of learner-to-educator ratios as experiencing high staffing pressure. Kernel density estimation is used to examine the relative intensity of these schools across distances from historical missions. Observed patterns are evaluated against 999 Monte Carlo simulations under a geographically restricted random-labeling null model.
+
+  Although exploratory findings reveal spatial clustering and variation in staffing pressure with missionary proximity, the observed relative intensity function does not depart significantly from simulated expectations (p = 0.285). This conclusion remains consistent under an alternative geographical block size (p = 0.109). An exploratory comparison between Catholic and Protestant missions reveals descriptive differences but no statistically significant global departure from simulated patterns (p = 0.134).
+
+  While remaining spatial dependence limits statistical inference, these findings highlight the importance of accounting for broader geographical patterns when investigating historical educational legacies.
 prefer-html: true
 ---
+```{r}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(sf)
+library(spdep)
+
+load("final_project_workspace.RData")
+```
 
 ## Introduction
 
-Several previous studies have found robust relationships between spatial properties of a country's **capital city** and that country's propensity for ethnic and political **conflict** and **"instability"**.
+Where educational institutions were established in the past may have implications for where educational resources are concentrated today. In South Africa, Christian mission stations played an important role in the provision of formal education to Black South Africans, establishing schools and teacher training institutions long before the expansion of state-provided education [@chisholm2017]. Yet these investments were geographically uneven, raising questions about whether their distribution continues to matter for educational provision today.
 
-Perceptions of this linkage also have an effect on "coup-proofing" decisions made by national governments. A recent BBC interview with Equatorial Guinea's President Teodoro Obiang, for example, highlighted this as a factor behind his decision to relocate the capital city:
+Much of the research on the long-term educational legacies of missionary activity has focused on outcomes such as literacy and educational attainment [@fourie2015]. Less immediately apparent is what these historical investments might mean for the distribution of educational resources themselves. If missionary institutions contributed to the development of a local supply of trained educators, might schools near historical mission stations experience less staffing pressure today?
 
-> It's the remoteness of Oyala that makes it so appealing to President Obiang. In a rare interview he described how rebels had recently plotted a seaborne assault on his palace in the current capital, Malabo. 'We need a secure place for my government and for future governments. That's why we have created Oyala, to guarantee the government of Equatorial Guinea.' [@sackur_equatorial_2012]
+There are, however, reasons to question this expectation. The introduction of Bantu Education under apartheid substantially disrupted missionary educational provision [@chisholm2017], while post-apartheid reforms have sought to address historical inequalities in the distribution of teachers [@salmon2016]. Moreover, historical investments in education may have increased demand for schooling without necessarily producing a corresponding increase in the supply of educators.
 
-This case is far from exceptional, as an even more recent *Washington Post* article points out with respect to Myanmar's decision to move its capital from Yangon to Naypyidaw:
+This study therefore asks: **Is proximity to historical Christian mission stations associated with contemporary teacher staffing pressure in South African public schools?**
 
-> Analysts have described the decision as motivated by a desire to secure the military’s seat of power from any threat of protests or invasions. [@berger_myanmars_2021]
+Drawing on the locations of 20,725 public schools and 543 historical mission stations, this study examines how the likelihood of a school experiencing high staffing pressure varies with its distance from historical missions. It uses a spatial point pattern approach to assess whether the observed relationship is distinguishable from the patterns we might expect given the existing geography of educational inequality. The study also explores whether these relationships differ between Catholic and Protestant missions.
 
-Most of these studies, however, are based on observations of **conflict events**. In this study, we study the more fundamental variable of a capital's distance from the **population centroid** of the country.
+At its core, this project is concerned with the extent to which historical patterns of educational investment remain visible in the geography of contemporary educational inequality, despite significant changes in how education is governed and resourced in South Africa.
 
 ## Literature Review
 
-@campante_capital_2019 analyzes the relationship between the distance to a **capital city** and the **appearance of conflict** in a given country. Their two key findings are that:
+Christian missions played an important role in the development of formal education for Black South Africans. In addition to establishing schools, missionary organizations were involved in the training of teachers, as documented by @chisholm2017 in her study of the Hermannsburg Mission Society. The geographical distribution of these institutions raises an interesting question about the persistence of historical investments in educational infrastructure and teacher supply.
 
-> Conflict is more likely to emerge (and dislodge incumbents) closer to the capital
+In the South African context, @fourie2015 examine whether the educational advantages associated with historical mission settlements persisted over time. Drawing on an 1849 mission census of the Cape Colony, they find that selection into mission settlements complicates explanations based on the persistence of missionary education. Their findings raise the question of whether contemporary educational advantages reflect missionary investments themselves or the characteristics of the populations that settled around missions.
 
-and
+The geography of missionary expansion presents a related challenge. @jedwab2022 find that missionaries in Africa initially established themselves in relatively prosperous, accessible and healthier locations before expanding into less developed areas. The contemporary spatial distribution of educational resources may therefore reflect some of the same geographical conditions that influenced the historical location of missions.
 
-> Isolated capitals are associated with misgovernance.
+While these studies are largely concerned with educational attainment and human capital accumulation, this project examines the relationship between missionary proximity and the **allocation of educational resources**, specifically the availability of educators relative to learner enrollment.
 
-This first finding is illustrated in @fig-conflict-dist.
+There are two potentially competing mechanisms through which historical missionary investments might relate to contemporary staffing conditions. On the one hand, the establishment of teacher training institutions may have contributed to local educational capacity, potentially reducing staffing pressure. On the other hand, historical investments in education may have encouraged greater participation in formal schooling, potentially increasing staffing pressure where educator provision has not kept pace with enrollment.
 
-![The "core" finding in @campante_capital_2019, where the probability of conflict decreases with distance from a national capital, and where this effect is *greater* for less-dense states.](images/conflict_dist.svg){#fig-conflict-dist}
+The persistence of either relationship is further complicated by changes in educational governance. @hale2010 documents the disruption of missionary educational activities following the introduction of the Bantu Education Act in 1953. More recently, post-apartheid teacher allocation reforms have sought to address historical inequalities in educator distribution, although differences in socioeconomic conditions and institutional capacity continue to complicate these efforts [@salmon2016].
 
-Within the political economy literature, a series of studies starting with @nunn_ruggedness_2012 have shown how the effects of geospatial features like "terrain ruggedness" can differ wildly (e.g., can flip signs) between African and non-African states due to the history of slave-raiding and its effect on societal levels of trust [@nunn_slave_2011]. @herbst_states_2000 thus "zooms in" specifically on the effect of capital-to-population distance on political instability within Sub-Saharan Africa.
+Rather than assuming that historical missionary investments necessarily translate into contemporary educational advantages, this study examines whether there is a discernible spatial relationship between **distance to historical mission stations** and **teacher staffing pressure**.
 
-This historically-informed focus on postcolonial state-building provides a more nuanced view, wherein the single independent variable (distance to national capital) used in studies like @campante_capital_2019 is disaggregated into something like "distribution of major population centers relative to national capital".
+Teacher staffing pressure is operationalized using learner-to-educator ratios. As @wills2023 demonstrates, these ratios should be distinguished from actual class sizes, since their relationship with classroom overcrowding varies across provincial and socioeconomic contexts.
 
-This disaggregation, in turn, allows **first-order** and **second-order** GIS measures to be used to define and test hypotheses about the relationship between geography and political instability. First, "population centers" are defined based on first-order **population intensity functions**: subregions whose mean population intensity is above a certain threshold are interpreted as potentially "rebellious" population centers, over which that the central government in the capital aims to maximize control^[Sociologically, @herbst_states_2000 thus follows the "Weberian" definition of the state, as the entity possessing a monopoly over the legally-legitimized use of violence over a certain territory [@weber_vocation_1919].]. The *difficulty* of exerting this control is then defined based on a second-order **pairwise correlation functions**, where greater average distances between *pairs* of population centers are hypothesized to cause greater instability.
+This distinction allows the research question to be formulated in terms of the **first-order properties of a marked spatial point pattern**. Public schools are represented as spatial points, with a binary mark distinguishing schools experiencing high staffing pressure from those that do not. The relative intensity of high-pressure schools is then examined as a function of distance to the nearest historical mission station.
 
-As shown in @fig-5-2, for example, @herbst_states_2000 classifies the Democratic Republic of the Congo as a state with "difficult" population density based on these criteria, since the **capital** and largest city (Kinshasa) in the far west of the country is extremely distant from the next two largest cities (Mbuji-Mayi near the direct center and Lubumbashi in the far southeast). In contrast, Benin's population density is classified as "favorable", as density decreases with almost perfect exponential decay per increase in distance from the capital (Porto-Novo) and largest city (Cotonou), both in the far south of the country.
+Given the nonrandom geography of missionary expansion and the spatial dependence of contemporary educational outcomes, the observed relative intensity function is evaluated against simulations in which staffing pressure labels are redistributed within geographically restricted areas. This allows us to investigate whether the observed relationship is unusual relative to existing local geographical patterns.
 
-:::: {layout="[1,1]" layout-align="center"}
-
-![Example countries with population distributions classified as "favorable" (with respect to centralized state power and stability) in @herbst_states_2000](images/fig5-2.svg){#fig-5-2 fig-align="center"}
-
-![Example countries with population distributions classified as "difficult" (with respect to centralized state power and stability) in @herbst_states_2000](images/fig5-4.svg){#fig-5-4 fig-align="center"}
-
-::::
+Finally, @heddevonwesternhagen2022 demonstrate that estimates of missionary educational legacies are sensitive to the historical mission datasets employed, including the distinction between Catholic and Protestant missions. This motivates an exploratory extension of the analysis in which proximity to missions of each denomination is examined separately.
 
 ## Methodology
 
-The **population centroids** we use herein might require some explanation, since the term "centroid" can be ambiguous. Here, we draw on the population centroid definition (along with the data) used in @hall_population_2019.
+### Data Sources
+
+This study draws on two principal datasets: the historical locations of Christian mission stations and the geographical locations and staffing characteristics of contemporary public schools in South Africa.
+
+The historical mission dataset contains geographical coordinates and denominational classifications of Christian mission stations. Restricting the dataset to locations within the contemporary boundaries of South Africa yields 543 mission stations, of which 480 are Protestant and 63 are Catholic.
+
+Contemporary school data are obtained from the 2023 School Masterlist, available through the University of Cape Town's DataFirst repository. The dataset provides school-level information on geographical location, learner enrollment, educator numbers, school sector, socioeconomic quintile and urban-rural classification.
+
+The analysis is restricted to public schools with usable geographical coordinates and enrollment and educator information necessary for constructing learner-to-educator ratios. Following data cleaning and spatial filtering, the final analytical sample consists of 20,725 public schools.
+
+### Data Preparation
+
+The original 2023 Quarter 2 School Masterlist contains 25,505 school records. The dataset was restricted to public schools with usable geographical coordinates and learner and educator counts.
+
+An important step in preparing the school data was correcting reversed latitude and longitude coordinates in the Eastern Cape and Northern Cape. Within the final analytical sample, this correction affected 4,787 schools, representing approximately 23.1% of all observations.
+
+The school and mission station coordinates were converted into spatial point objects using the `sf` package in R. Both datasets were spatially filtered to retain locations within the contemporary boundaries of South Africa, yielding a final sample of 20,725 public schools and 543 historical mission stations.
+
+For distance-based spatial analysis, the data were projected into WGS 84 / UTM Zone 35S (EPSG:32735), a projected coordinate reference system with distances expressed in meters.
 
 ## Exploratory Data Analysis (EDA)
 
-Here we plot the base GIS objects we're analyzing: the location of each **capital city** (in purple) and each **population centroid** (in yellow).
-
 ```{r}
 #| label: imports
-library(tidyverse) |> suppressPackageStartupMessages()
-library(sf) |> suppressPackageStartupMessages()
-library(mapview) |> suppressPackageStartupMessages()
-# Fixes "API Key Required" message
-mapviewOptions(basemaps = c("Esri.WorldGrayCanvas","Stadia.AlidadeSmoothDark","OpenStreetMap", "Esri.WorldImagery", "OpenTopoMap"))
-library(units) |> suppressPackageStartupMessages()
-cb_palette <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7")
+#| include: false
+
+library(tidyverse)
+library(sf)
+
+load("final_project_workspace.RData")
 ```
+
+We begin by examining the geographical distribution of the two spatial point patterns underlying the analysis: historical Christian mission stations and contemporary public schools.
+
+Of the 543 historical mission stations identified within South Africa, 480 are Protestant and 63 are Catholic. Mapping these locations provides an initial understanding of the geographical distribution of missionary activity and differences in the spatial coverage of the two missionary traditions.
 
 ```{r}
-#| label: load-eda
-merged_long_sf <- readRDS("data/merged_long_sf.rds")
-mapview(merged_long_sf, zcol="name", cex=4, label="geounit")
+#| label: fig-missions
+#| fig-cap: "Geographical distribution of historical Christian mission stations in South Africa by denomination."
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+ggplot() +
+  geom_sf(data = sa_sf, fill = "grey95", color = "grey60") +
+  geom_sf(data = missions_sa_sf, aes(color = denom), size = 1.5) +
+  scale_color_manual(
+    values = c("Catholic" = "#D55E00",
+               "Protestant" = "#0072B2")
+  ) +
+  coord_sf(xlim = c(16, 33), ylim = c(-35, -22)) +
+  labs(
+    color = "Denomination",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
 ```
 
-We then construct an **area-normalized** measure of capital-centroid distance $\text{dist}^{\textsf{AN}}$, using the formula
+As shown in @fig-missions, historical mission stations are unevenly distributed across South Africa, with visible concentrations along the eastern and southeastern regions of the country and around the southwestern Cape. The western interior contains considerably fewer recorded mission stations. Protestant missions also exhibit a wider geographical distribution than Catholic missions, although this must be considered in light of their greater representation in the dataset.
+
+We next examine the geographical distribution of contemporary public schools. This underlying point pattern is important because the spatial distribution of schools experiencing high staffing pressure must be understood relative to the distribution of schools more generally. Areas containing more schools may also contain more high-pressure schools without necessarily experiencing disproportionately high staffing pressure.
+
+```{r}
+#| label: fig-schools
+#| fig-cap: "Geographical distribution of contemporary public schools in South Africa, 2023."
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+ggplot() +
+  geom_sf(data = sa_sf, fill = "grey95", color = "grey60") +
+  geom_sf(data = schools_sa_sf,
+          color = "#0072B2", size = 0.3, alpha = 0.5) +
+  coord_sf(xlim = c(16, 33), ylim = c(-35, -22)) +
+  labs(x = NULL, y = NULL) +
+  theme_minimal()
+```
+
+As illustrated in @fig-schools, the distribution of contemporary public schools is also geographically uneven, with particularly dense concentrations in the eastern regions of South Africa and a much sparser distribution across the western interior. Some of these concentrations resemble those observed in @fig-missions, highlighting the importance of accounting for the underlying distribution of schools when examining the relationship between missionary proximity and staffing pressure.
+
+```{r}
+#| label: fig-staffing-pressure
+#| fig-cap: "Spatial distribution of high staffing pressure among South African public schools, 2023."
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+ggplot() +
+  geom_sf(data = sa_sf, fill = "grey95", color = "grey60") +
+  geom_sf(
+    data = schools_sa_sf |> filter(!high_pressure),
+    aes(color = "Other schools"),
+    size = 0.3, alpha = 0.4
+  ) +
+  geom_sf(
+    data = schools_sa_sf |> filter(high_pressure),
+    aes(color = "High staffing pressure"),
+    size = 0.3, alpha = 0.7
+  ) +
+  scale_color_manual(
+    values = c("Other schools" = "grey65",
+               "High staffing pressure" = "#D55E00")
+  ) +
+  coord_sf(xlim = c(16, 33), ylim = c(-35, -22)) +
+  labs(color = NULL, x = NULL, y = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+Of the 20,725 public schools in the analytical sample, 5,182 are classified as experiencing high staffing pressure. As shown in @fig-staffing-pressure, these schools appear geographically concentrated, particularly in the eastern and northeastern regions of South Africa. However, these are also areas with relatively high concentrations of schools more generally.
+
+To investigate whether staffing pressure exhibits spatial autocorrelation beyond what can be established visually, we calculate Moran's I for the binary high staffing pressure variable.
+
+```{r}
+#| label: moran-staffing
+
+library(spdep)
+
+moran.test(
+  as.numeric(schools_sa_sf$high_pressure),
+  schools_listw
+)
+```
+
+The observed Moran's I of 0.104 ($p < 0.001$) indicates positive spatial autocorrelation in high staffing pressure. Although the magnitude of the statistic is relatively modest, the result suggests that staffing pressure is not independently distributed across school locations.
+
+This has implications for the construction of our null model. Randomly redistributing staffing pressure labels across all schools in South Africa would disregard the existing spatial structure of staffing inequality. We therefore adopt a geographically restricted random-labeling approach in the subsequent hypothesis testing, allowing us to account for some of this spatial dependence.
+
+## Hypothesis Testing
+
+### Relative Intensity of High Staffing Pressure
+
+The main hypothesis of this study concerns the **first-order properties** of the spatial distribution of schools experiencing high staffing pressure.
+
+If historical missionary investments contributed to a lasting local supply of educators, we might expect schools located closer to historical mission stations to be less likely to experience high staffing pressure. However, given the competing mechanisms discussed in the literature review, we allow for the possibility that this relationship may operate in either direction.
+
+The analysis therefore examines the probability that a school experiences high staffing pressure as a function of its distance to the nearest historical mission station.
+
+Rather than examining the absolute intensity of high-pressure schools, we estimate their **relative intensity**. This distinction is important given the uneven geographical distribution of public schools observed in @fig-schools.
+
+Using kernel density estimation, we estimate two density functions: one for the distances of all schools to their nearest historical mission station and another for the distances of schools experiencing high staffing pressure.
+
+Drawing on the approach to comparing intensity functions covered in class, we calculate
 
 $$
-\text{dist}^{\textsf{AN}}_i = \text{dist}_i / \sqrt{\text{area}_i}.
+R(d) = \frac{N_H}{N}
+\frac{\hat{f}_H(d)}{\hat{f}_{\text{all}}(d)},
 $$
 
-A plot of this measure by country looks as follows:
+where:
+
+- $N_H$ is the number of high-pressure schools;
+- $N$ is the total number of schools;
+- $\hat{f}_H(d)$ is the estimated density of mission distances among high-pressure schools;
+- $\hat{f}_{\text{all}}(d)$ is the estimated density of mission distances among all schools.
+
+Both density functions are estimated using the same bandwidth. Multiplying their ratio by the overall proportion of high-pressure schools allows us to interpret $R(d)$ as the estimated probability of high staffing pressure at distance $d$.
 
 ```{r}
-#| label: plot-area
-merged_area_sf <- readRDS("data/merged_area_sf.rds")
-# Uncomment to export to geojson
-# merged_area_sf |> st_write("data/merged_area_sf.geojson")
-mapview(merged_area_sf, zcol="scaled_dist")
+#| label: fig-relative-intensity
+#| fig-cap: "Observed relative intensity (orange), mean simulated relative intensity (dashed black) and pointwise 95% simulation envelope (grey), using 10 km geographical blocks."
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(relative_intensity, aes(x = distance)) +
+  geom_ribbon(
+    aes(ymin = lower, ymax = upper),
+    fill = "grey80"
+  ) +
+  geom_line(
+    aes(y = sim_mean),
+    linetype = "dashed"
+  ) +
+  geom_line(
+    aes(y = probability),
+    color = "#D55E00",
+    linewidth = 1
+  ) +
+  labs(
+    x = "Distance to nearest mission station (km)",
+    y = "Probability of high staffing pressure"
+  ) +
+  theme_minimal()
 ```
 
-If the data was too big for `mapview`, the following is the same map hosted on ArcGIS and embedded here:
+As shown in @fig-relative-intensity, the estimated probability of high staffing pressure increases from approximately 22% near historical mission stations to around 35% at distances of 37–40 km. Beyond this point, the relationship becomes less consistent, with several peaks and declines.
 
-<!-- Add custom element to <body> of your page -->
-<arcgis-embedded-map style="height:600px;width:100%;" item-id="138b4cf3f5e54863bd76d97b515124b1" theme="light" heading-enabled legend-enabled share-enabled center="12.539048194882033,32.107397539485724"scale="147914381.8978885" portal-url="https://georgetownuniv.maps.arcgis.com"></arcgis-embedded-map>
+Although the initial increase is consistent with our hypothesis, the mean simulated relative intensity function follows a similar trajectory. This suggests that the observed relationship may be attributable, at least in part, to the broader geographical distribution of staffing pressure rather than proximity to historical mission stations specifically.
 
-## Hypothesis Testing (Regression)
+The simulation envelope also generally widens at greater distances, indicating greater variability across simulated patterns.
+
+Since the simulation envelope is pointwise rather than global, we also construct a test statistic based on the maximum absolute standardized deviation of each relative intensity function from the mean function across the observed and simulated patterns.
+
+The Monte Carlo p-value is calculated as
+
+$$
+p = \frac{1 + \sum_{b=1}^{999} I(T_b \geq T_{\text{obs}})}{1000},
+$$
+
+where $T_b$ is the test statistic for simulation $b$ and $T_{\text{obs}}$ is the observed test statistic.
+
+The observed test statistic is 2.788, yielding a Monte Carlo p-value of 0.285. We therefore fail to reject the null hypothesis at the 5% significance level.
+
+While the descriptive relationship between missionary proximity and staffing pressure is consistent with our initial hypothesis over shorter distances, we do not find sufficient evidence that the observed relationship differs from what might arise under geographically restricted random labeling.
+
+### Geographically Restricted Random Labeling
+
+Given the positive spatial autocorrelation identified in the exploratory analysis, randomly redistributing high staffing pressure labels across all schools would disregard the existing geography of staffing inequality.
+
+Instead, we divide South Africa into geographical grid cells and restrict the redistribution of staffing pressure labels to schools located within the same grid cell and province. School and mission station locations remain fixed throughout the simulations.
+
+This approach preserves the number of high-pressure schools within each geographical group while allowing their distribution among schools within those groups to vary.
+
+To examine the sensitivity of this approach to the geographical scale of randomization, we consider grid cells of 50 km, 25 km and 10 km. For each grid size, we conduct 99 preliminary simulations and calculate Moran's I for the simulated staffing pressure labels.
+
+| Grid cell size | Mean simulated Moran's I |
+|----------------|------------------------:|
+| 50 km | 0.0541 |
+| 25 km | 0.0651 |
+| 10 km | 0.0814 |
+| Observed pattern | 0.1037 |
+
+As the size of the grid cells decreases, the simulated patterns retain more of the spatial autocorrelation observed in the original data. However, smaller grid cells also restrict the extent to which staffing pressure labels can be redistributed.
+
+We select the 10 km grid for the main analysis as a compromise between retaining the existing spatial structure and allowing sufficient variation across simulations. Of the 20,725 schools in the analytical sample, 16,390 (79.1%) belong to groups containing both high-pressure and other schools, allowing their labels to potentially change during randomization.
+
+Although this approach retains more spatial autocorrelation than the larger grid sizes, it does not fully reproduce the observed spatial dependence. We therefore also conduct the analysis using 25 km grid cells to examine the sensitivity of our findings to the choice of geographical scale.
+
+### Monte Carlo Hypothesis Testing
+
+Using the geographically restricted random-labeling approach described above, we generate 999 simulated distributions of high staffing pressure. For each simulation, we recalculate the relative intensity function using the same kernel bandwidth as in the observed analysis.
+
+The observed relative intensity function is then compared with the mean simulated function and a pointwise 95% simulation envelope.
+
+Under the null hypothesis, the observed relationship between missionary proximity and staffing pressure should not differ systematically from the relationships generated by redistributing staffing pressure labels within the geographical groups.
+
+### Sensitivity to Geographical Scale
+
+The choice of geographical grid size determines the extent to which staffing pressure labels can be redistributed during the simulations. To examine whether our findings are sensitive to this choice, we repeat the analysis using 25 km rather than 10 km grid cells.
 
 ```{r}
-#| label: load-regression-data
-merged_sub_sf <- readRDS("data/merged_sub_sf.rds")
-merged_sub_sf |> head()
+#| label: fig-sensitivity
+#| fig-cap: "Observed and simulated relative intensity using 25 km geographical blocks."
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(relative_intensity_25, aes(x = distance)) +
+  geom_ribbon(
+    aes(ymin = lower, ymax = upper),
+    fill = "grey80"
+  ) +
+  geom_line(
+    aes(y = sim_mean),
+    linetype = "dashed"
+  ) +
+  geom_line(
+    aes(y = probability),
+    color = "#D55E00",
+    linewidth = 1
+  ) +
+  labs(
+    x = "Distance to nearest mission station (km)",
+    y = "Probability of high staffing pressure"
+  ) +
+  theme_minimal()
 ```
 
+Using 25 km grid cells, the observed test statistic increases to 3.126, with a Monte Carlo p-value of 0.109. Although the evidence against the null hypothesis is greater under this specification, the result remains statistically insignificant at the 5% level.
+
+Our main conclusion therefore remains unchanged under this alternative geographical scale. However, the difference in p-values highlights the importance of the geographical restrictions imposed on the random-labeling procedure.
+
+### Exploring Denominational Differences
+
+The analysis thus far treats historical Christian mission stations as a single category. However, Catholic and Protestant missions differ considerably in their geographical distribution, raising the question of whether aggregating them obscures differences in their relationships with contemporary staffing pressure.
+
+Of the 543 historical mission stations in our sample, 480 are Protestant and 63 are Catholic. This difference is also reflected in the distances between contemporary public schools and historical mission stations.
+
+| Measure | Catholic | Protestant |
+|-----------------------------|---------:|-----------:|
+| Number of mission stations | 63 | 480 |
+| Mean distance (km) | 68.02 | 19.60 |
+| Median distance (km) | 58.57 | 14.85 |
+
+The median distance to a Catholic mission station is nearly four times that to a Protestant mission station.
+
+To explore denominational differences, we estimate separate relative intensity functions based on each school's distance to its nearest Catholic and Protestant mission station. Both functions are evaluated over a common distance range of 0 to 50 km using the same kernel bandwidth.
+
 ```{r}
-#| label: plot-regression
-merged_sub_sf |> ggplot(aes(x=scaled_dist, y=total_score, label=NAME_ENGLI)) +
-  geom_point() +
-  geom_smooth(method='lm', formula= y~x) +
-  geom_text(size=4, nudge_y = 0.075) +
-  theme_classic()
+#| label: fig-denom-intensity
+#| fig-cap: "Relative intensity of high staffing pressure by distance to the nearest Catholic and Protestant mission stations."
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(relative_intensity_denom, aes(x = distance)) +
+  geom_line(
+    aes(y = Catholic, color = "Catholic"),
+    linewidth = 1
+  ) +
+  geom_line(
+    aes(y = Protestant, color = "Protestant"),
+    linewidth = 1
+  ) +
+  scale_color_manual(
+    values = c("Catholic" = "#D55E00",
+               "Protestant" = "#0072B2")
+  ) +
+  labs(
+    x = "Distance to nearest mission station (km)",
+    y = "Probability of high staffing pressure",
+    color = "Denomination"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
 ```
+
+To investigate whether these differences exceed what might arise from the geographical distribution of the two missionary traditions, we calculate the difference between their relative intensity functions at each distance:
+
+$$
+\Delta R(d) = R_P(d) - R_C(d),
+$$
+
+where $R_P(d)$ and $R_C(d)$ denote the relative intensity functions for Protestant and Catholic mission proximity, respectively.
+
+Using the same geographically restricted random-labeling approach with 10 km grid cells, we generate 999 simulated difference functions. Within each simulation, the same redistribution of staffing pressure labels is used to calculate both denominational curves.
+
+```{r}
+#| label: fig-denom-difference
+#| fig-cap: "Observed denominational difference (green), mean simulated difference (dashed black) and pointwise 95% simulation envelope (grey)."
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(denom_results, aes(x = distance)) +
+  geom_ribbon(
+    aes(ymin = lower, ymax = upper),
+    fill = "grey80"
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dotted"
+  ) +
+  geom_line(
+    aes(y = sim_mean),
+    linetype = "dashed"
+  ) +
+  geom_line(
+    aes(y = difference),
+    color = "#009E73",
+    linewidth = 1
+  ) +
+  labs(
+    x = "Distance to nearest mission station (km)",
+    y = "Probability difference (Protestant - Catholic)"
+  ) +
+  theme_minimal()
+```
+
+The largest positive difference between the two relative intensity functions occurs at approximately 37 km, where the estimated probability of high staffing pressure is 15.5 percentage points higher for Protestant than Catholic mission proximity.
+
+However, as shown in @fig-denom-difference, the simulated difference at this distance is already approximately 11.9 percentage points. This suggests that a substantial portion of the observed difference can arise from the distinct geographical distributions of Catholic and Protestant missions and their relationship with existing patterns of staffing pressure.
+
+Although the observed difference exceeds the pointwise simulation envelope at this distance, the global test yields a test statistic of 2.874 and a Monte Carlo p-value of 0.134. We therefore fail to reject the null hypothesis at the 5% significance level.
+
+The denominational comparison nevertheless reveals considerable descriptive variation that is obscured when Christian mission stations are treated as a single category. These findings should be interpreted as differences associated with geographical proximity to the two missionary traditions, rather than differences between schools historically established by Catholic and Protestant missionaries.
 
 ## Discussion
 
+Initially, I expected schools closer to historical mission stations to experience lower staffing pressure, given the role that missions played in establishing schools and training educators in South Africa. The descriptive results appear to support this expectation over shorter distances. What is particularly interesting, however, is how closely the simulated relative intensity function follows the observed pattern. This raises the question of whether what initially appears to be a missionary legacy is instead a reflection of the geography of educational inequality in South Africa.
+
+This finding relates to the work of @fourie2015, who highlight the difficulty of distinguishing the lasting effects of missionary education from the characteristics of the communities in which missions operated. In the context of this study, the historical location of mission stations may be just as important as the educational investments made at those locations.
+
+There is also a question of what exactly we would expect to persist from missionary education. Given the disruption of missionary schooling under apartheid and the subsequent changes in how teachers are allocated to schools, it is perhaps unsurprising that historical proximity does not emerge as a clear predictor of contemporary staffing pressure. Missionary educational investments may have left lasting effects on educational attainment without necessarily producing lasting advantages in teacher availability.
+
+The denominational comparison was particularly interesting in this regard. Although the descriptive differences between Catholic and Protestant mission proximity were considerable, much of this difference was also present in the simulated patterns. Had we examined only the observed relative intensity functions, we might have drawn quite different conclusions about the educational legacies of the two missionary traditions.
+
+### Limitations and Future Research
+
+One of the main limitations of this study is that proximity to a historical mission station does not tell us whether a contemporary school has any historical connection to that mission. A school located close to a mission station may have been established independently of it, while the influence of a missionary institution may have extended well beyond its immediate surroundings.
+
+Another limitation concerns the measurement of staffing pressure itself. While learner-to-educator ratios provide a useful indication of the availability of educators relative to enrollment, they tell us relatively little about classroom sizes, teacher qualifications or shortages in particular subjects. Our definition of high staffing pressure is also relative to the schools in our sample rather than an established standard of adequate staffing.
+
+From a methodological perspective, one of the challenges encountered during this analysis was determining how much geographical variation to allow in the simulations. Although smaller grid cells retained more of the observed spatial autocorrelation, none of the grid sizes considered fully reproduced it. Moreover, restricting randomization to smaller geographical areas limits our ability to investigate relationships operating at broader geographical scales.
+
+A useful next step would be to identify which contemporary schools can be historically traced back to missionary institutions. It would also be interesting to examine the locations of historical teacher training colleges specifically, given that the original motivation for this study concerned the potential persistence of a local supply of educators. Incorporating school socioeconomic quintiles, urban–rural differences and historical apartheid-era administrative boundaries could provide further insight into how these relationships have evolved.
+
 ## Conclusion
 
-Our evidence indicates that the spatial dynamics of **conflict** differ from the spatial dynamics of **misgovernance**.
+This study set out to investigate whether historical missionary investments in education remain visible in the geographical distribution of teacher staffing pressure in South Africa today.
+
+Although the exploratory analysis revealed spatial clustering and variation in staffing pressure with distance from historical mission stations, these patterns were not statistically distinguishable from those generated under the geographically restricted null model. This conclusion remained consistent when considering an alternative grid size and when examining Catholic and Protestant missions separately through the denominational comparison.
+
+The findings do not necessarily suggest that missionary education has no lasting influence on contemporary educational outcomes. Rather, they suggest that establishing such a relationship requires more than geographical proximity alone.
+
+In particular, understanding which aspects of missionary education persisted, which were disrupted and how subsequent educational policies reshaped their distribution remains an important area for further research.

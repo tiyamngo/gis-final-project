@@ -1,3 +1,11 @@
 /.quarto/
 
 **/*.quarto_ipynb
+
+/data/raw/
+
+final_project_workspace.RData
+final_project_history.Rhistory
+
+/index.qmd.bak
+/render.log
