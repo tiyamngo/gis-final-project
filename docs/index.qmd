@@ -34,11 +34,12 @@ prefer-html: true
 #| label: setup
 #| include: false
 
+source("analysis.R")
+
 library(tidyverse)
 library(sf)
 library(spdep)
 
-load("final_project_workspace.RData")
 ```
 
 ## Introduction
@@ -87,7 +88,7 @@ This study draws on two principal datasets: the historical locations of Christia
 
 Historical mission station locations are drawn from the dataset compiled by @missiondata2022, which digitizes Hildegard Binder Johnson's 1967 map of Catholic and Protestant mission stations in Africa around 1923–1927. The original dataset contains 2,278 mission stations across Africa, of which 543 fall within the contemporary boundaries of South Africa.
 
-Contemporary school data are obtained from the 2023 School Masterlist, available through the University of Cape Town's DataFirst repository. The dataset provides school-level information on geographical location, learner enrollment, educator numbers, school sector, socioeconomic quintile and urban-rural classification.
+Contemporary school data are obtained from the 2023 School Masterlist [@schoolmasterlist2023] available through the University of Cape Town's DataFirst repository. The dataset provides school-level information on geographical location, learner enrollment, educator numbers, school sector, socioeconomic quintile and urban-rural classification.
 
 The analysis is restricted to public schools with usable geographical coordinates and enrollment and educator information necessary for constructing learner-to-educator ratios. Following data cleaning and spatial filtering, the final analytical sample consists of 20,725 public schools.
 
@@ -102,16 +103,6 @@ The school and mission station coordinates were converted into spatial point obj
 For distance-based spatial analysis, the data were projected into WGS 84 / UTM Zone 35S (EPSG:32735), a projected coordinate reference system with distances expressed in meters.
 
 ## Exploratory Data Analysis (EDA)
-
-```{r}
-#| label: imports
-#| include: false
-
-library(tidyverse)
-library(sf)
-
-load("final_project_workspace.RData")
-```
 
 We begin by examining the geographical distribution of the two spatial point patterns underlying the analysis: historical Christian mission stations and contemporary public schools.
 
