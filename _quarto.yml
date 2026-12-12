@@ -16,10 +16,8 @@ format:
     df-print: kable
     css: "./style.css"
     mainfont: "Caslon, serif"
-  pdf: default
   # docx: default
   # jats: default
-
 execute:
   freeze: false
 

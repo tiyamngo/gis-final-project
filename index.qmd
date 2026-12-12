@@ -17,9 +17,6 @@ format:
     include-in-header:
       text: |
         <script type='module' src='https://js.arcgis.com/4.34/embeddable-components/'></script>
-  pdf:
-    # https://quarto.org/docs/reference/formats/pdf.html
-    link-citations: true
 abstract: |
   Christian mission stations played a significant role in establishing schools and teacher training institutions for Black South Africans. Their geographically uneven distribution raises questions about whether historical investments in educational infrastructure and teacher supply generated lasting spatial advantages. This study examines whether proximity to historical mission stations is associated with contemporary teacher staffing pressure in South African public schools, despite subsequent transformations in educational provision and post-apartheid redistributive policies.
   
