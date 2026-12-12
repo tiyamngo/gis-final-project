@@ -2,3 +2,13 @@
   font-family: "Caslon";
   src: url("assets/adobe-caslon-pro-4.otf") format("opentype");
 }
+
+.quarto-title-banner {
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 2000px rgba(0, 0, 0, 0.72);
+}
+
+.quarto-title-banner a {
+  color: white !important;
+}
